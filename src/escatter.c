@@ -51,7 +51,7 @@ void    make_csec_tables()
 	pEtab->Eth     =0;
 	sprintf(pEtab->procinfo,"elastic");
 	/* load cross sections */
-	sprintf(inname,"%s/scatt_mat222.dat", directory);
+	sprintf(inname,"%s/datafiles/scatt_mat222.dat", directory);
 	indat=fopen(inname,"rt");
 	if (indat==NULL)
 	{
