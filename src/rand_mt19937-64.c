@@ -1,23 +1,22 @@
 #include "rand_mt19937-64.h"
-#include <time.h>
 
 
 /* initializes mt[NN] with a seed */
-void init_genrand64(unsigned long long seed)
+void init_genrand64 (unsigned long long seed)
 {
     mt[0] = seed;
-    for (mti=1; mti<NN; mti++) 
+    for (mti=1; mti<NN; mti++)
         mt[mti] =  (6364136223846793005ULL * (mt[mti-1] ^ (mt[mti-1] >> 62)) + mti);
 }
 
 /* initialize by an array with array-length */
 /* init_key is the array for initializing keys */
 /* key_length is its length */
-void init_by_array64(unsigned long long init_key[],
+void init_by_array64 (unsigned long long init_key[],
 		     unsigned long long key_length)
 {
     unsigned long long i, j, k;
-    init_genrand64(19650218ULL);
+    init_genrand64 (19650218ULL);
     i=1; j=0;
     k = (NN>key_length ? NN : key_length);
     for (; k; k--) {
@@ -38,33 +37,29 @@ void init_by_array64(unsigned long long init_key[],
 }
 
 /* generates a random number on [0, 2^64-1]-interval */
-unsigned long long genrand64_int64(void)
+unsigned long long genrand64_int64 (void)
 {
     int i;
-	unsigned long long seed;
     unsigned long long x;
     static unsigned long long mag01[2]={0ULL, MATRIX_A};
 
-	seed = time(NULL);
-
     if (mti >= NN) { /* generate NN words at one time */
 
-        /* if init_genrand64() has not been called, */
+        /* if init_genrand64 () has not been called, */
         /* a default initial seed is used     */
-        if (mti == NN+1) 
-//            init_genrand64(5389ULL); 
-            init_genrand64(seed); 
+        if (mti == NN+1)
+            init_genrand64 (5489ULL);
 
         for (i=0;i<NN-MM;i++) {
-            x = (mt[i]&UM)|(mt[i+1]&LM);
-            mt[i] = mt[i+MM] ^ (x>>1) ^ mag01[(int)(x&1ULL)];
+            x = (mt[i]&UM)| (mt[i+1]&LM);
+            mt[i] = mt[i+MM] ^ (x>>1) ^ mag01[ (int) (x&1ULL)];
         }
         for (;i<NN-1;i++) {
-            x = (mt[i]&UM)|(mt[i+1]&LM);
-            mt[i] = mt[i+(MM-NN)] ^ (x>>1) ^ mag01[(int)(x&1ULL)];
+            x = (mt[i]&UM)| (mt[i+1]&LM);
+            mt[i] = mt[i+ (MM-NN)] ^ (x>>1) ^ mag01[ (int) (x&1ULL)];
         }
-        x = (mt[NN-1]&UM)|(mt[0]&LM);
-        mt[NN-1] = mt[MM-1] ^ (x>>1) ^ mag01[(int)(x&1ULL)];
+        x = (mt[NN-1]&UM)| (mt[0]&LM);
+        mt[NN-1] = mt[MM-1] ^ (x>>1) ^ mag01[ (int) (x&1ULL)];
 
         mti = 0;
     }
@@ -80,25 +75,25 @@ unsigned long long genrand64_int64(void)
 }
 
 /* generates a random number on [0, 2^63-1]-interval */
-long long genrand64_int63(void)
+long long genrand64_int63 (void)
 {
-    return (long long)(genrand64_int64() >> 1);
+    return (long long) (genrand64_int64 () >> 1);
 }
 
 /* generates a random number on [0,1]-real-interval */
-double genrand64_real1(void)
+double genrand64_real1 (void)
 {
-    return (genrand64_int64() >> 11) * (1.0/9007199254740991.0);
+    return (genrand64_int64 () >> 11) * (1.0/9007199254740991.0);
 }
 
 /* generates a random number on [0,1)-real-interval */
-double genrand64_real2(void)
+double genrand64_real2 (void)
 {
-    return (genrand64_int64() >> 11) * (1.0/9007199254740992.0);
+    return (genrand64_int64 () >> 11) * (1.0/9007199254740992.0);
 }
 
 /* generates a random number on (0,1)-real-interval */
-double genrand64_real3(void)
+double genrand64_real3 (void)
 {
-    return ((genrand64_int64() >> 12) + 0.5) * (1.0/4503599627370496.0);
+    return ((genrand64_int64 () >> 12) + 0.5) * (1.0/4503599627370496.0);
 }

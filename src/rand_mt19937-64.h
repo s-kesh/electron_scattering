@@ -13,31 +13,31 @@ static unsigned long long mt[NN];
 static int mti=NN+1; 
 
 /* initializes mt[NN] with a seed */
-void init_genrand64(unsigned long long seed);
+void init_genrand64 (unsigned long long seed);
 
 /* initialize by an array with array-length */
 /* init_key is the array for initializing keys */
 /* key_length is its length */
-void init_by_array64(unsigned long long init_key[],unsigned long long key_length);
+void init_by_array64 (unsigned long long init_key[],unsigned long long key_length);
 
 
 /* generates a random number on [0, 2^64-1]-interval */
-unsigned long long genrand64_int64(void);
+unsigned long long genrand64_int64 (void);
 
 
 /* generates a random number on [0, 2^63-1]-interval */
-long long genrand64_int63(void);
+long long genrand64_int63 (void);
 
 
 /* generates a random number on [0,1]-real-interval */
-double genrand64_real1(void);
+double genrand64_real1 (void);
 
 
 /* generates a random number on [0,1)-real-interval */
-double genrand64_real2(void);
+double genrand64_real2 (void);
 
 /* generates a random number on (0,1)-real-interval */
-double genrand64_real3(void);
+double genrand64_real3 (void);
 
 
 
@@ -51,8 +51,8 @@ double genrand64_real3(void);
    This is a 64-bit version of Mersenne Twister pseudorandom number
    generator.
 
-   Before using, initialize the state by using init_genrand64(seed)  
-   or init_by_array64(init_key, key_length).
+   Before using, initialize the state by using init_genrand64 (seed)  
+   or init_by_array64 (init_key, key_length).
 
    Copyright (C) 2004, Makoto Matsumoto and Takuji Nishimura,
    All rights reserved.                          

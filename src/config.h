@@ -14,7 +14,7 @@
 #define Etab_Emax 100
 #define Etab_n 100
 #define scatt_mode 1	// 0 iso / 1 full
-#define energy_share_mode 0	// 0 minimal loss / 1: flat random
-#define E_cut_off 0
+#define energy_share_mode 1	// 0 minimal loss / 1: flat random
+#define E_cut_off 1.1
 
 #endif

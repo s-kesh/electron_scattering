@@ -1,8 +1,8 @@
 BDIR = ./bin
 SDIR = ./src
-IDIR = ./include
+IDIR = ./src
 CC=gcc
-CFLAGS=-I$(IDIR) -Wall -g
+CFLAGS=-I$ (IDIR) -Wall -g
 
 ODIR = ./src/obj
 LDIR =./lib
@@ -10,19 +10,22 @@ LDIR =./lib
 LIBS = -lm
 
 _DEPS = rand_mt19937-64.h constant.h config.h escatter.h
-DEPS = $(patsubst %,$(IDIR)/%,$(_DEPS))
+DEPS = $ (patsubst %,$ (IDIR)/%,$ (_DEPS))
 
 _OBJ = rand_mt19937-64.o escatter.o main.o
-OBJ = $(patsubst %,$(ODIR)/%,$(_OBJ))
+OBJ = $ (patsubst %,$ (ODIR)/%,$ (_OBJ))
 
 
-$(ODIR)/%.o: $(SDIR)/%.c $(DEPS)
-	$(CC) -c -o $@ $< $(CFLAGS)
+$ (ODIR)/%.o: $ (SDIR)/%.c $ (DEPS)
+	$ (CC) -c -o $@ $< $ (CFLAGS)
 
-main: $(OBJ)
-	$(CC) -o $(BDIR)/$@ $^ $(CFLAGS) $(LIBS)
+main: $ (OBJ)
+	$ (CC) -o $ (BDIR)/$@ $^ $ (CFLAGS) $ (LIBS)
+
+run: $ (BDIR)/main
+	$ (BDIR)/main
 
 .PHONY: clean
 
 clean:
-	rm -f $(ODIR)/*.o *~ core $(INCDIR)/*~
+	rm -f $ (ODIR)/*.o *~ core $ (INCDIR)/*~
