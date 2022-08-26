@@ -37,11 +37,12 @@ void    make_csec_tables()
 {
 	int    Eind,itheta,ti,ioff,ploop,ind;
 	struct Etab_csec_type *pEtab;
-	double A1,A2,A3,A4,A5,A6,A7;
+	double A1,A2,A3,A4,A5,A6;
 	double DeltaE,Ry,A0,gl;
 	double Etmp,x,csec,Omega;
 	double Ein,csin;
 	char   inname[500];
+	char   innname[500];
 	double cum_sigma[ntab],sigma_tot,p,pl,pr,gain,theta;
 	FILE *outdat,*indat;
 
@@ -295,7 +296,8 @@ void    make_csec_tables()
 			pEtab->csec[Eind]=csec/1E-20;                                              // ADDED-2 ( -- CHECK) - Hatem
 		}
 	/* ############ output all Etabs ############# */
-	outdat=fopen("Etabs.dat","wt");
+	sprintf(innname, "%s/datafiles/Etabs.dat", directory);
+	outdat=fopen(innname,"wt");
 	for (Eind=0;Eind<Etab_n;Eind++)
 		{
 		fprintf(outdat,"%g  ",(double)Eind*Etab_step);
@@ -514,7 +516,6 @@ void update_force (struct electron *p, struct p_ion *ion, int no_of_ions) {
 	double qq_temp;
 	int base;
 	double gain;
-    int i;
 
     double sume1 = 0, sume2 = 0, sume3 = 0;
     double sumphi = 0;

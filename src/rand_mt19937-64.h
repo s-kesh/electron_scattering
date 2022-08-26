@@ -7,10 +7,6 @@
 #define LM 0x7FFFFFFFULL /* Least significant 31 bits */
 
 
-/* The array for the state vector */
-static unsigned long long mt[NN]; 
-/* mti==NN+1 means mt[NN] is not initialized */
-static int mti=NN+1; 
 
 /* initializes mt[NN] with a seed */
 void init_genrand64 (unsigned long long seed);

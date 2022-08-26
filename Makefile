@@ -19,7 +19,10 @@ $(ODIR)/%.o: $(SDIR)/%.c $(DEPS)
 	$(CC) -c -o $@ $< $(CFLAGS)
  
 main: $(OBJ)
-	$(CC) -o $(BDIR)/$@ $^ $(CFLAGS) $(LIBS)
+	$(CC) -o $@ $^ $(CFLAGS) $(LIBS)
+
+install: main
+	mv main $(BDIR)/main
 
 run: $(BDIR)/main
 	$(BDIR)/main
@@ -27,4 +30,4 @@ run: $(BDIR)/main
 .PHONY: clean
  
 clean:
-	rm -f $(ODIR)/*.o *~ core $(INCDIR)/*~
+	rm -f $(ODIR)/*.o *~ core $(INCDIR)/*~ $(BDIR)/*
