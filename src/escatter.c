@@ -431,85 +431,86 @@ void get_scattered_vector (double *vec, double theta) {
 	vec[2]= ap* (-ecy*ecy-ecx*ecx)*scale+cp*ecz;
 }
 
-void init_random_position (double *pos, double Rdrop) {
+void init_random_position (double *pos, double Rdrop, int N) {
 	double rini;
-	rini = Rdrop * pow (genrand64_real1 (), 1.0/3.0);
-	get_random_vector (pos, rini);
+
+	for (int i = 0; i < N; ++i) {
+		rini = Rdrop * pow (genrand64_real1 (), 1.0/3.0);
+		get_random_vector (&pos[3 * i], rini);
+	}
 }
 
-void init_random_ion (struct p_ion *ion, double *pos) {
-	for (int i = 0; i < 3; ++i)
-		ion->pos[i] = pos[i];
-	ion->rabs = norm (ion->pos);
+void init_ion (struct p_ion *ion, double *pos, int N) {
+	for (int i = 0; i < N; ++i) {
+		for (int j = 0; j < 3; ++j)
+			ion[i].pos[j] = pos[3 * i + j];
+		ion[i].rabs = norm (ion[i].pos);
+	}
 }
 
-void init_ion (struct p_ion *ion, double *vec) {
-    for (int i = 0; i < 3; ++i) {
-        ion->pos[i] = vec[i];
-    }
-
-    ion->rabs = norm (ion->pos);
-}
-
-void init_random_electron (struct electron *p, struct p_ion *ion, double energy, int no_of_ions) {
+void init_random_electron (struct electron *p, struct p_ion *ion, double energy, int no_of_ions, int N) {
 	double ran1, ran2;
 	double theta, phi;
     double rphi, rtheta;
 
     double temp[3];
 
-	// set position
-	rphi = 2.0 * PI * genrand64_real2 ();
-	rtheta = PI - acos (2.0 * genrand64_real1 () - 1.0);
+	for (int i = 0; i < N; ++i) {
+		// set position
+		rphi = 2.0 * PI * genrand64_real2 ();
+		rtheta = PI - acos (2.0 * genrand64_real1 () - 1.0);
 
-	temp[0] = ion_offset * cos (rphi) * sin (rtheta);
-	temp[1] = ion_offset * sin (rphi) * sin (rtheta);
-	temp[2] = ion_offset * cos (rtheta);
+		temp[0] = ion_offset * cos (rphi) * sin (rtheta);
+		temp[1] = ion_offset * sin (rphi) * sin (rtheta);
+		temp[2] = ion_offset * cos (rtheta);
 
-	p->t = 0;
-	p->dt = dt_min;
-	p->q = -1;
-	p->m = M_EL;
+		p[i].t = 0;
+		p[i].dt = dt_min;
+		p[i].q = -1;
+		p[i].m = M_EL;
 
-	for (int i = 0; i < 3; ++i)
-        p->pos[i] = ion->pos[i] + temp[i] * ion_offset;
+		for (int j = 0; j < 3; ++j)
+			p[i].pos[j] = ion[i].pos[j] + temp[j] * ion_offset;
 
-	p->rabs = norm (p->pos);
+		p[i].rabs = norm (p[i].pos);
 
-	p->rabs_max = p->rabs;
+		p[i].rabs_max = p[i].rabs;
 
-	update_force (p, ion, no_of_ions);
+		update_force (p, ion, no_of_ions, N);
 
-	p->esp = energy;
-	p->ek = p->esp - p->q*p->phi;
-	p->vabs = sqrt (2.0 * p->ek * E / p->m);
-	p->v_ini = p->vabs;
+		p[i].esp = energy;
+		p[i].ek = p[i].esp - p[i].q*p[i].phi;
+		p[i].vabs = sqrt (2.0 * p[i].ek * E / p[i].m);
+		p[i].v_ini = p[i].vabs;
 
-	// init velocity direction randomly
-	while (1) {
-		ran1 = genrand64_real2 ();
-		ran2 = PI * genrand64_real2 ();
-		if (ran1 <= cos (PI * ran2) * cos (PI * ran2)) {
-			if ( ran2 > 1) continue;
-			theta = PI * ran2;
-			break;
+		// init velocity direction randomly
+		while (1) {
+			ran1 = genrand64_real2 ();
+			ran2 = PI * genrand64_real2 ();
+			if (ran1 <= cos (PI * ran2) * cos (PI * ran2)) {
+				if ( ran2 > 1) continue;
+				theta = PI * ran2;
+				break;
+			}
 		}
+
+		phi = 2.0 * PI * genrand64_real2 ();
+
+		p[i].vel[0] = p[i].vabs*cos (phi)*sin (theta);
+		p[i].vel[1] = p[i].vabs*sin (phi)*sin (theta);
+		p[i].vel[2] = p[i].vabs*cos (theta);
+
+		p[i].Nscatt_el = 0;
+		p[i].Nscatt_inel = 0;
+		p[i].Nscatt_ioniz = 0;
+		p[i].Nscatt_singlet = 0;
+		p[i].Nscatt_triplet = 0;
+		p[i].recomb = 0;
+		p[i].status = 0;
 	}
-	phi = 2.0 * PI * genrand64_real2 ();
-
-	p->vel[0] = p->vabs*cos (phi)*sin (theta);
-	p->vel[1] = p->vabs*sin (phi)*sin (theta);
-	p->vel[2] = p->vabs*cos (theta);
-
-	p->Nscatt_el = 0;
-	p->Nscatt_inel = 0;
-	p->Nscatt_ioniz = 0;
-	p->Nscatt_singlet = 0;
-	p->Nscatt_triplet = 0;
-    p->recomb = 0;
 }
 
-void update_force (struct electron *p, struct p_ion *ion, int no_of_ions) {
+void update_force (struct electron *p, struct p_ion *ion, int no_of_ions, int N) {
 	double dx, dy, dz;
 	double d, d_inv;
 	double phi_scale, f_scale;
@@ -520,10 +521,15 @@ void update_force (struct electron *p, struct p_ion *ion, int no_of_ions) {
     double sume1 = 0, sume2 = 0, sume3 = 0;
     double sumphi = 0;
 
-	for (int i = 0; i < no_of_ions; ++i) {
-		dx = ion[i].pos[0] - p->pos[0];
-		dy = ion[i].pos[1] - p->pos[1];
-		dz = ion[i].pos[2] - p->pos[2];
+	for (int i = 0; i < N; ++i) {
+//	for (int i = 0; i < no_of_ions; ++i) {
+// 		dx = ion[i].pos[0] - p->pos[0];
+// 		dy = ion[i].pos[1] - p->pos[1];
+// 		dz = ion[i].pos[2] - p->pos[2];
+
+		dx = ion[i].pos[0] - p[i].pos[0];
+		dy = ion[i].pos[1] - p[i].pos[1];
+		dz = ion[i].pos[2] - p[i].pos[2];
 //        printf ("In update force dx, dy, dz %e\t%e\t%e\n", dx, dy, dx);
 		d = sqrt (dx*dx + dy*dy + dz*dz);
 		qq_temp=E/EPS_04PI*1E10;
@@ -547,18 +553,19 @@ void update_force (struct electron *p, struct p_ion *ion, int no_of_ions) {
 
 //        printf ("In update force phi and f scale %e\t%e\n", phi_scale, f_scale);
 
-		sumphi += phi_scale;
+		sumphi = phi_scale;
 
-		sume1 += dx * f_scale;
-		sume2 += dy * f_scale;
-		sume3 += dz * f_scale;
-	 }
+		sume1 = dx * f_scale;
+		sume2 = dy * f_scale;
+		sume3 = dz * f_scale;
+//	 }
 //    printf ("Fields inside update force %e\t%e\t%e\t%e\n", sumphi, sume1, sume2, sume3);
 
-    p->phi = sumphi;
-    p->Efld[0] = sume1;
-    p->Efld[1] = sume2;
-    p->Efld[2] = sume3;
+    p[i].phi = sumphi;
+    p[i].Efld[0] = sume1;
+    p[i].Efld[1] = sume2;
+    p[i].Efld[2] = sume3;
+}
 }
 
 
@@ -580,7 +587,7 @@ void init_electron (struct electron *p, struct p_ion *ion, double *pos, double *
 	p->v_ini = p->vabs;
 	p->ek = (1.0 / 2) * p->m/E * sqvec (p->vel);
 
-	update_force (p, ion, no_of_ions);
+	update_force (p, ion, no_of_ions, 10);
 
 	p->esp = p->ek + p->q*p->phi;
 
@@ -590,30 +597,32 @@ void init_electron (struct electron *p, struct p_ion *ion, double *pos, double *
 	p->Nscatt_singlet = 0;
 	p->Nscatt_triplet = 0;
     p->recomb = 0;
+	p->status = 0;
 }
 
-void get_csec_eff (double energy, double *csec_eff, int *scatt_proc) {
+void get_csec_eff (double energy, double *csec_eff, int *scatt_proc, int N) {
 	int ti, Ei;
 	double probe, cum_probe[10];
 
-	*csec_eff = 0;
-	/* sum total csec*/
-	Ei = floor (energy/Etab_step);
-	for (ti = 0;ti<Etab_list_n;ti++)	{
-		*csec_eff += Etab_list[ti].csec[Ei];
-		cum_probe[ti] = *csec_eff;
-		Etab_list[ti].E_act = Ei;
+	for (int i = 0; i < N; ++i) {
+		*(csec_eff + i) = 0;
+		/* sum total csec*/
+		Ei = floor (energy/Etab_step);
+		for (ti = 0;ti<Etab_list_n;ti++)	{
+			*(csec_eff + i) += Etab_list[ti].csec[Ei];
+			cum_probe[ti] = *(csec_eff + i);
+			Etab_list[ti].E_act = Ei;
+		}
+		/* now sample scatt_process according relative probability*/
+		probe = genrand64_real2 ();
+		ti = 0;
+		while ((ti<Etab_list_n) && (probe>cum_probe[ti]/ (*(csec_eff + i)))) ti++;
+		*(scatt_proc + i) = ti;
 	}
-	/* now sample scatt_process according relative probability*/
-	probe = genrand64_real2 ();
-	ti = 0;
-	while ((ti<Etab_list_n) && (probe>cum_probe[ti]/ (*csec_eff))) ti++;
-	*scatt_proc = ti;
-
 }
 
 
-void propagate_electron (struct electron *p, struct p_ion *ion, double csec_iso, int no_of_ions)	{
+void propagate_electron (struct electron *p, struct p_ion *ion, double *csec_iso, int no_of_ions, int N) {
 		double r_rel, dr_est;
 		double Lmfp, prob, dcoll;
 		double dx, dy, dz, r_el_ion, r_el_ion_new;
@@ -621,29 +630,32 @@ void propagate_electron (struct electron *p, struct p_ion *ion, double csec_iso,
 
 //        double temp = 0;
 
-		p->scatt_flag = 0;
-		// ### (1) ###  find adaptive timestep for MD via scaling for Coulomb potential
+		for (int i = 0; i < N; ++i) {
+			if (p[i].status != 0) continue;
+			p[i].scatt_flag = 0;
+			// ### (1) ###  find adaptive timestep for MD via scaling for Coulomb potential
 
-		r_el_ion = 1E30;
-		for (int i = 0; i < no_of_ions; ++i) {
-			dx = ion[i].pos[0] - p->pos[0];
-			dy = ion[i].pos[1] - p->pos[1];
-			dz = ion[i].pos[2] - p->pos[2];
+			r_el_ion = 1E30;
+//		for (int i = 0; i < no_of_ions; ++i) {
+			dx = ion[i].pos[0] - p[i].pos[0];
+			dy = ion[i].pos[1] - p[i].pos[1];
+			dz = ion[i].pos[2] - p[i].pos[2];
 
-			r_el_ion_new = sqrt (dx*dx+dy*dy+dz*dz);
-			if (r_el_ion_new < r_el_ion) r_el_ion = r_el_ion_new;
+			//r_el_ion_new = sqrt (dx*dx+dy*dy+dz*dz);
+			r_el_ion = sqrt (dx*dx+dy*dy+dz*dz);
+//			if (r_el_ion_new < r_el_ion) r_el_ion = r_el_ion_new;
 			r_rel = r_el_ion/ (2.0*d_gauss);
-		}
+//		}
 
-		if (r_rel<1) p->dt = dt_min;
-		else p->dt = dt_min*pow (r_rel, 3.0/2.0);
+		if (r_rel<1) p[i].dt = dt_min;
+		else p[i].dt = dt_min*pow (r_rel, 3.0/2.0);
 		// now the timestep preferred by MD is set !
 		// ### (2) ###	next,
 		// estimate travel distance in current step and
 		// find scattering distance & probability
 
-		dr_est = p->vabs/1.0E5*p->dt;
-		Lmfp = 1/ (n_He*csec_iso);
+		dr_est = p[i].vabs/1.0E5*p[i].dt;
+		Lmfp = 1/ (n_He * csec_iso[i]);
 
 		// Monte Carlo sampling of collision distance:
 		// P (x) = 1-exp (-x/L);   probability of being scattered
@@ -658,22 +670,22 @@ void propagate_electron (struct electron *p, struct p_ion *ion, double csec_iso,
 
 		if (dcoll<dr_est)	{
 			// if collision distance is shorter than dr_est, rescale dt and do the event after verlet step
-				p->scatt_flag = 1;
-				p->dt *= dcoll/dr_est;	// adjust timestep to realize the collision distance
+				p[i].scatt_flag = 1;
+				p[i].dt *= dcoll/dr_est;	// adjust timestep to realize the collision distance
 		}
 
 		/* some coefficients  */
-		vrscale = 1.0E-5*p->dt;
-		fvscale = p->q*0.5*E/p->m*p->dt*1.0E-5;
-		frscale = p->q*0.5*E*1.0E-10/p->m*p->dt*p->dt;
-		ekscale = 0.5*p->m/E;
+		vrscale = 1.0E-5*p[i].dt;
+		fvscale = p[i].q*0.5*E/p[i].m*p[i].dt*1.0E-5;
+		frscale = p[i].q*0.5*E*1.0E-10/p[i].m*p[i].dt*p[i].dt;
+		ekscale = 0.5*p[i].m/E;
 
 //        printf ("coefficients %e\t%e\t%e\t%e\n", vrscale, fvscale, frscale, ekscale);
 
 		/* update position */
-        for (int i = 0; i < 3; ++i) p->pos[i] += p->vel[i]*vrscale + frscale*p->Efld[i];
-		p->rabs = norm (p->pos);
-		if (p->rabs > p->rabs_max) p->rabs_max = p->rabs;
+        for (int j = 0; j < 3; ++j) p[i].pos[j] += p[i].vel[j]*vrscale + frscale*p[i].Efld[j];
+		p[i].rabs = norm (p[i].pos);
+		if (p[i].rabs > p[i].rabs_max) p[i].rabs_max = p[i].rabs;
 
 //        for (int i = 0; i < 3; ++i) printf ("%f\t", p->vel[i]);
 //        printf ("%f\n", norm (p->vel));
@@ -682,48 +694,51 @@ void propagate_electron (struct electron *p, struct p_ion *ion, double csec_iso,
 //        printf ("First 1/2 momentum update\n Efld \n");
 //        for (int i = 0; i < 3; ++i) printf ("%f\t", p->Efld[i]);
 //        printf ("%f\n", norm (p->Efld));
-        for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) {
             //temp = fvscale*p->Efld[i];
 //            printf ("%f\t%f\t%f\t%f\t", fvscale, p->Efld[i], temp, p->vel[i]);
-            p->vel[i] += fvscale*p->Efld[i];
+            p[i].vel[j] += fvscale*p[i].Efld[j];
             // printf ("%f\n", p->vel[i]);
         }
         // printf ("%f\n", norm (p->vel));
 
 		/* update force */
-		update_force (p, ion, no_of_ions);
+		update_force (p, ion, no_of_ions, N);
 
 		/* second 1/2 momentum update  */
         // printf ("Second 1/2 momentum update\n");
 //        for (int i = 0; i < 3; ++i) printf ("%f\t", p->Efld[i]);
 //        printf ("%f\n", norm (p->Efld));
-        for (int i = 0; i < 3; ++i) {
-            p->vel[i] += fvscale*p->Efld[i];
+        for (int j = 0; j < 3; ++j) {
+            p[i].vel[j] += fvscale*p[i].Efld[j];
 //            printf ("%f\t", p->vel[i]);
         }
 //        printf ("%f\n", norm (p->vel));
 
-		p->vabs = norm (p->vel);
-		p->ek  = ekscale*sqvec (p->vel);
+		p[i].vabs = norm (p[i].vel);
+		p[i].ek  = ekscale*sqvec (p[i].vel);
 
 //        if (p->esp > p->ek + p->q * p->phi) printf ("OK\n");
 
-		p->esp = p->ek + p->phi*p->q;
-		p->t += p->dt;
+		p[i].esp = p[i].ek + p[i].phi*p[i].q;
+		p[i].t += p[i].dt;
+	}
 }
 
-void do_elastic_scattering (struct electron *p)	{
+void do_elastic_scattering (struct electron *p, int N)	{
 	double u[3];
 	double ucm[3], vabs;
 	double M = 4.0*amu, Mcm, mu;
 
+	for (int i = 0; i < N; ++i) {
+		if (p[i].status !=0) continue;
 	// ### (X) ###  scattering process
 	Mcm = m+M;  mu = M*m/ (m+M);
 	/* relative velocity is equal to electron velocity, as we assume the atom at rest*/
-	for (int i = 0; i < 3; ++i) u[i] = p->vel[i];
+	for (int j = 0; j < 3; ++j) u[j] = p[i].vel[j];
 	// center of mass & relative velocity
 	// cm velocity, note that relative velocity in cm frame is equal to electron velocity !
-	for (int i = 0; i < 3; ++i) ucm[i] = m* u[i] / Mcm;
+	for (int j = 0; j < 3; ++j) ucm[j] = m* u[j] / Mcm;
 	// absolute relative velocity (ion neglected as initially at rest !!!)
 	vabs = norm (u);
 
@@ -731,11 +746,12 @@ void do_elastic_scattering (struct electron *p)	{
 	if   (scatt_mode == 0) get_random_vector (u, vabs);
 	else get_scattered_vector (u, sample_theta (genrand64_real3 (), & (Etab_list[0])));
 
-	for (int i = 0; i < 3; ++i) u[i] = p->vel[i] = ucm[i] - mu / m*u[i];
-	p->vabs = norm (u);
-	p->ek  = 0.5*p->m/E*sqvec (u);
-	p->scatt_flag = 0;
-	p->Nscatt_el++;
+	for (int j = 0; j < 3; ++j) u[j] = p[i].vel[j] = ucm[j] - mu / m*u[j];
+	p[i].vabs = norm (u);
+	p[i].ek  = 0.5*p[i].m/E*sqvec (u);
+	p[i].scatt_flag = 0;
+	p[i].Nscatt_el++;
+	}
 }
 
 void do_inelastic_scattering (struct electron *p, struct p_ion *ion, int *no_of_ions, int scatt_proc, double *new_e_vscale)	{

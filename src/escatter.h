@@ -32,7 +32,9 @@ struct electron {
 	int Nscatt_ioniz;
 	int Nscatt_singlet;
 	int Nscatt_triplet;
-  int recomb;
+	int recomb;
+
+	int status; // 0/1: in/out simulation
 };
 
 
@@ -65,18 +67,18 @@ double sample_theta (double, struct Etab_csec_type *);
 void get_random_vector (double *, double);
 void get_scattered_vector (double *, double);
 
-void init_random_position (double *, double);
-void init_random_ion (struct p_ion *, double *);
-void init_random_electron (struct electron *, struct p_ion *, double, int);
+void init_random_position (double *, double, int);
+void init_ion (struct p_ion *, double *, int);
+void init_random_electron (struct electron *, struct p_ion *, double, int, int);
 
-void update_force (struct electron *, struct p_ion *, int);
+void update_force (struct electron *, struct p_ion *, int, int);
 void init_electron (struct electron *, struct p_ion *, double *, double *, int);
-void init_ion (struct p_ion *, double *);
+// void init_ion (struct p_ion *, double *);
 
-void get_csec_eff (double, double *, int *);
-void propagate_electron (struct electron *, struct p_ion *, double, int);
+void get_csec_eff (double, double *, int *, int);
+void propagate_electron (struct electron *, struct p_ion *, double *, int, int);
 
-void do_elastic_scattering (struct electron *);
+void do_elastic_scattering (struct electron *, int N);
 void do_inelastic_scattering (struct electron *, struct p_ion *, int *, int, double *);
 
 #endif

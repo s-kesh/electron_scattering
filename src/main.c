@@ -11,34 +11,47 @@
 int main () {
 
     unsigned long long seed;
-    int tot_enum = 10000;
-	double energy;
+    int tot_enum = 1;
+	double energy = 2;
 	double Rdrop = 1700;
-    double ini_pos[3];
-    double new_vel[3];
-    double csec_eff = 0;
-    int scatt_proc = 0;
+
+    double *ini_pos;
+    double *new_vel;
+
+    double *csec_eff;
+    int *scatt_proc;
+
     int iter = 0;
 
-    int ionization = 0;
-    int trip = 0;
-    int sing = 0;
-    int recomb = 0;
+    int *ionization;
+    int *trip;
+    int *sing;
+    int *recomb;
 
-    double new_e_scale = 0;
-
-	int no_of_ions = 0;
-	int no_of_electron = 0;
-    int eno = 0;
-
-	int no_of_ions_max = 3;
-
-    char results[100] = "/var/home/keshav/Phd/code_files_to_Keshav/new_implementation/results";
-    char inname[200];
-    FILE *resfile;
+    double *new_e_scale;
 
 	struct p_ion *ions; // pointer to ions
 	struct electron *p; // pointer to electrons
+						//
+	int totstatus=1;
+
+	// Intialising system on Host
+
+	ini_pos = (double *) malloc (sizeof (double) * 3 * tot_enum);
+	new_vel = (double *) malloc (sizeof (double) * 3 * tot_enum);
+
+    ions = (struct p_ion *) malloc (sizeof (struct p_ion) * tot_enum);
+    p = (struct electron *) malloc (sizeof (struct electron) * tot_enum);
+
+	csec_eff = (double *) malloc (sizeof (double) * tot_enum);
+	scatt_proc = (int *) malloc (sizeof (int) * tot_enum);
+	new_e_scale = (double *) malloc (sizeof (double) * tot_enum);
+	
+	ionization = (int *) malloc (sizeof (int) * tot_enum);
+	trip = (int *) malloc (sizeof (int) * tot_enum);
+	sing = (int *) malloc (sizeof (int) * tot_enum);
+	recomb = (int *) malloc (sizeof (int) * tot_enum);
+
 
     seed = time (NULL);
     init_genrand64 (seed);
@@ -46,32 +59,62 @@ int main () {
 	make_csec_tables ();
 	init_ptab ();
 
-    for (energy = 19; energy < 40; energy += 0.2) {
-    sprintf(inname,"%s/Finalvalues_%geV_%fAng.dat",results, energy, Rdrop);
-    resfile=fopen(inname,"wt");
-    fprintf(resfile,"recomb_ r/Ang  ioniz_ trip_ sing_ Ekin/eV Etot/eV N_el N_inel N_trip N_sing N_ioniz \n");
+	//Intialising system
+    init_random_position (ini_pos , Rdrop, tot_enum);
+    init_ion (ions, ini_pos, tot_enum);
+    init_random_electron (p, ions, energy, 1, tot_enum);
 
+// 	for (int eloop = 0; eloop < tot_enum; ++eloop) {
+// 		printf("Position of electron \n");
+// 		for (int i = 0; i < 3; ++i) printf("%e\t", p[eloop].pos[i]);
+// 		printf("%e\n", p[eloop].rabs);
+// 		printf("Velocities of electron \n");
+// 		for (int i = 0; i < 3; ++i) printf("%e\t", p[eloop].vel[i]);
+// 		printf("%e\n", p[eloop].vabs);
+// 	}
+
+	while (1) {
+ 	for (int eloop = 0; eloop < tot_enum; ++eloop) {
+ 		for (int i = 0; i < 3; ++i) printf("%e\t", p[eloop].pos[i]);
+ 		printf("%e\n", p[eloop].rabs);
+	}
+	get_csec_eff(energy, csec_eff, scatt_proc, tot_enum);
+	propagate_electron(p, ions, csec_eff, 1, tot_enum);
+	do_elastic_scattering(p, tot_enum);
+
+	for (int i = 0; i < tot_enum; ++i) totstatus *= p[i].status;
+	if (totstatus == 1) break;
+	for (int i = 0; i < tot_enum; ++i) totstatus *= p[i].recomb;
+	++iter;
+	}
+
+//	for (int eloop = 0; eloop < tot_enum; ++eloop) {
+//		printf("Position of electron \n");
+//		for (int i = 0; i < 3; ++i) printf("%e\t", p[eloop].pos[i]);
+//		printf("%e\n", p[eloop].rabs);
+//		printf("Velocities of electron \n");
+//		for (int i = 0; i < 3; ++i) printf("%e\t", p[eloop].vel[i]);
+//		printf("%e\n", p[eloop].vabs);
+//	}
+
+
+	free(ini_pos);
+	free(new_vel);
+	free(ions);
+	free(p);
+	free(csec_eff);
+	free(scatt_proc);
+	free(new_e_scale);
+	free(ionization);
+	free(trip);
+	free(sing);
+	free(recomb);
+
+	/*
     for (int eloop = 0; eloop < tot_enum; ++eloop) {
 
-
-        printf ("Electron loop no %d\n", eloop);
-//        printf ("Hello Brother\n");
-
-        ions = malloc (sizeof (struct p_ion) * no_of_ions_max);
-        p = malloc (sizeof (struct electron) * no_of_ions_max);
-
-//        printf ("Hello Brother\n");
-
-        init_random_position (ini_pos , Rdrop);
-        init_random_ion (ions, ini_pos);
-        no_of_ions = 1;
-        init_random_electron (p, ions, energy, no_of_ions);
         no_of_electron = 1;
         eno = -1;
-
-//        printf ("Hello Brother\n");
-        for(int i =0; i < 3; ++i) printf("%f\t", p[1].pos[i]);
-        printf("\n");
 
         while (no_of_electron > 0) {
             iter = 0;
@@ -132,14 +175,13 @@ int main () {
         sing = 0;
         recomb = 0;
 
-//        printf("Hello Brother\n");
-
         free (ions);
         free (p);
 
     }
     fclose(resfile);
     }
+*/
 
 	return 0;
 }
