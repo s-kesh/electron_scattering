@@ -2,7 +2,7 @@ BDIR = ./bin
 SDIR = ./src
 IDIR = ./src
 CC=gcc
-CFLAGS=-I$(IDIR) -Wall -g
+CFLAGS=-I$(IDIR) -Wall -O3 -pg
  
 ODIR = ./src/obj
 LDIR =./lib
