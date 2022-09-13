@@ -25,7 +25,7 @@ install: main
 	mv main $(BDIR)/main
 
 run: $(BDIR)/main
-	$(BDIR)/main
+	$(BDIR)/main ${r} ${n} ${hv}
  
 .PHONY: clean
  

@@ -1,3 +1,4 @@
+import os
 import sys
 import numpy as np
 import matplotlib.pyplot as plt
@@ -5,26 +6,63 @@ import matplotlib.ticker as tck
 from scipy import constants
 from scipy.optimize import curve_fit
 
+def invert(image) :
+    savetemp2 = "_%.2f" %ENE + "_%05d" %RAD + ".dat"
+    np.savetxt("input" + savetemp2, image)
+    image_name = "input" + savetemp2
+    image_in = image
+    nrow, ncol = image_in.shape
+    ix = round(ncol/2)
+    iz = round(nrow/2)
+    command = f'./tools/F2QC.elf {image_name} -IX{ix} -IZ{iz} -M2'
+    os.system(command)
+    command = './tools/Meveler2.elf DefaultQ.dat'
+    os.system(command)
+
+    im1 = np.loadtxt('MEXmap.dat', delimiter=',')
+    im2 = np.fliplr(im1)
+    im3 = np.flipud(im2)
+    im4 = np.fliplr(im3)
+    mev1 = np.append(im4, im1, axis=0)
+    mev2 = np.append(im3, im2, axis=0)
+    mev_image = np.append(mev2, mev1, axis=1)
+
+    with open('MEXdis.dat', 'r') as f:
+        data = []
+        for line in f:
+            line = line.replace('D', 'E')
+            data.append(line.split())
+    mexdis = np.array(data, dtype=float)
+
+    os.remove('DefaultQ.dat')
+    os.remove('MEXini.dat')
+    os.remove('MEXdis.dat')
+    os.remove('MEXmap.dat')
+    os.remove('MEXres.dat')
+    os.remove('MEXsim.dat')
+    os.remove(image_name)
+
+    return mev_image, mexdis
+
 # Get Radius and photon energy from command line
 
-#RAD = int(sys.argv[1])
-#ENE = float(sys.argv[2])
-# savetemp = "_%05d" %RAD + "_%.2f" %ENE + ".png"
-# results = "/var/home/keshav/Phd/eHe_scattering_simulation/results/"
+RAD = int(sys.argv[1])
+ENE = float(sys.argv[2])
+savetemp =  "_%.2f" %ENE + "_%05d" %RAD + ".png"
+savetempenergy =  "_%.2f" %ENE + "_%05d" %RAD + ".dat"
+results = "/var/home/keshav/Phd/new_implementation/results/"
 
-RAD = 115
-ENE = 44
-savetemp = ".png"
-results = "./results/"
+idata = np.loadtxt(results + "ivel_" +  "%.2f" %ENE + "_%05d" %RAD +".dat").T
+data = np.loadtxt(results + "vel_" +  "%.2f" %ENE + "_%05d" %RAD +".dat").T
+ipos = np.loadtxt(results + "ipos_" +  "%.2f" %ENE + "_%05d" %RAD +".dat").T
 
-#idata = np.loadtxt(results + "ivel_" + "%05d" %RAD +"_" + "%.2f" %ENE + ".dat").T
-#data = np.loadtxt(results + "vel_" + "%05d" %RAD +"_" + "%.2f" %ENE + ".dat").T
-#ipos = np.loadtxt(results + "ipos_" + "%05d" %RAD +"_" + "%.2f" %ENE + ".dat").T
-
-idata = np.loadtxt(results + "ivel.dat").T
-data = np.loadtxt(results + "vel.dat").T
-ipos = np.loadtxt(results + "ipos.dat").T
-
+left = 0
+right = 0
+alpha = 0
+ibeta = 0
+beta = 0
+recomb = 0
+total = 0
 
 vx = data[0]
 vy = data[1]
@@ -108,7 +146,7 @@ plt.savefig(results + "ipos_cart" + savetemp)
 
 temp = int(RAD) + int(RAD) * 0.25
 fig, ax = plt.subplots(1, 3, figsize = (20, 6))
-xbins = np.linspace(-1 * temp, temp, 50)
+xbins = np.linspace(-1 * temp, temp, 101)
 
 ax.flatten()[0].hist2d(x, z, bins=(xbins, xbins))
 ax.flatten()[0].set_xlabel("x")
@@ -183,7 +221,7 @@ plt.savefig(results + "ivel_cart" + savetemp)
 
 
 fig, ax = plt.subplots(1, 3, figsize = (20, 6))
-xbins = np.linspace(-1.5, 1.5, 50)
+xbins = np.linspace(-1.5, 1.5, 101)
 
 ax.flatten()[0].hist2d(ivx, ivz, bins=(xbins, xbins))
 ax.flatten()[0].set_xlabel("ivx")
@@ -207,14 +245,15 @@ plt.savefig(results + "ivel_proj" + savetemp)
 
 import abel
 fig, ax = plt.subplots(1, 2, figsize=(20, 10))
-xbins = np.linspace(-1.5, 1.5, 50)
+xbins = np.linspace(-1.5, 1.5, 101)
 ihist, xb, yb = np.histogram2d(ivx, ivz , bins=(xbins, xbins))
 ax.flatten()[0].imshow(ihist.T, origin="lower", extent=[-1, 1, -1, 1], cmap="magma")
 ax.flatten()[0].set_xlabel("← Laser Propogation ←")
 ax.flatten()[0].set_ylabel("→ Polarisation →")
 
-iimage = abel.Transform(ihist.T, method='rbasex', direction='inverse', origin="image_center")
-ax.flatten()[1].imshow(iimage.transform, origin="lower", cmap="magma")
+iimg, idist = invert(ihist.T)
+
+ax.flatten()[1].imshow(iimg, origin="lower", cmap="magma")
 ax.flatten()[1].set_xlabel("← Laser Propogation ←")
 ax.flatten()[1].set_ylabel("→ Polarisation →")
 
@@ -222,13 +261,13 @@ fig.suptitle("a) VMI image b) Abel inverted image (rBASEX) \n Intial Velocities 
 plt.savefig(results + "ivel_vmi" + savetemp)
 
 
-iradial, ispeed = abel.tools.vmi.radial_intensity(kind='int2D', IM=iimage.transform)
+iradial, ispeed = abel.tools.vmi.radial_intensity(kind='int2D', IM=iimg)
 fig, ax = plt.subplots(1, 2, figsize=(20, 6))
 ax.flatten()[0].plot(iradial, ispeed)
 ax.flatten()[0].set_xlabel("Radius (px)")
 ax.flatten()[0].set_ylabel("Azimuthally Integrated Counts")
 
-_,_,_,iI,ith = abel.tools.vmi.radial_integration(iimage.transform, origin=None, radial_ranges=[(14,19)])
+_,_,_,iI,ith = abel.tools.vmi.radial_integration(iimg, origin=None, radial_ranges=[(28, 38)])
 
 def fun(x, A, β) :
     return A * (1 + (β / 2) * (3 * np.cos(x)**2 - 1))
@@ -247,12 +286,32 @@ plt.legend()
 fig.suptitle("PES from Abel Inverted Image and Angular distribution For Initial Velocities \n Radius " + str(RAD / 10) + "nm Energy " + str(ENE) +  "eV")
 plt.savefig(results + "ivel_abel_pes" + savetemp)
 
+# Save initial beta
+ibeta = ipopt[1]
+
 
 # Analysis on Final Velocity of electron
 # It expect β to be close to 0 as PES should be more isotropic
 
+left = data[0][data[0] < 0].size
+right = data[0][data[0] > 0].size
+alpha = left / right
+total = data[0].size
+recomb = data[0][data[4] < 0].size
+
+fvx = data[0][data[4] > 0]
+fvy = data[1][data[4] > 0]
+fvz = data[2][data[4] > 0]
+fv = data[3][data[4] > 0]
+
+fvx = fvx / fv
+fvy = fvy / fv
+fvz = fvz / fv
+fphi = np.arctan2(fvy, fvx)
+ftheta = np.arccos(fvz)
+
 fig, ax = plt.subplots(1, 2, figsize = (20, 6))
-ax.flatten()[0].hist(theta, bins=50)
+ax.flatten()[0].hist(ftheta, bins=50)
 ax.flatten()[0].set_xlabel("θ")
 ax.flatten()[0].set_ylabel("Counts")
 labels = ['$0$', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$']
@@ -260,7 +319,7 @@ ax.flatten()[0].set_xlim(0, np.pi)
 ax.flatten()[0].set_xticks(np.arange(0, np.pi+0.01, np.pi/4))
 ax.flatten()[0].set_xticklabels(labels)
 
-ax.flatten()[1].hist(phi, bins=50)
+ax.flatten()[1].hist(fphi, bins=50)
 ax.flatten()[1].set_xlabel("φ")
 ax.flatten()[1].set_ylabel("Counts")
 labels = [r'$\pi$', r'$3\pi/4$', r'$pi/2$', r'$\pi/4$', '$0$', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$']
@@ -272,20 +331,17 @@ fig.suptitle("Angle Statistic for Final Velocities \n Radius " + str(RAD / 10) +
 plt.savefig(results + "vel_ang" + savetemp)
 
 
-
-
-
 fig, ax = plt.subplots(1, 4, figsize = (30, 6))
-ax.flatten()[0].hist(vx, bins=50)
+ax.flatten()[0].hist(fvx, bins=50)
 ax.flatten()[0].set_xlabel("vx")
 ax.flatten()[0].set_ylabel("Counts")
-ax.flatten()[1].hist(vy, bins=50)
+ax.flatten()[1].hist(fvy, bins=50)
 ax.flatten()[1].set_xlabel("vy")
 ax.flatten()[1].set_ylabel("Counts")
-ax.flatten()[2].hist(vz, bins=50)
+ax.flatten()[2].hist(fvz, bins=50)
 ax.flatten()[2].set_xlabel("vz")
 ax.flatten()[2].set_ylabel("Counts")
-ax.flatten()[3].hist(v, bins=50)
+ax.flatten()[3].hist(fv, bins=50)
 ax.flatten()[3].set_xlabel("v")
 ax.flatten()[3].set_ylabel("Counts")
 
@@ -293,21 +349,17 @@ fig.suptitle("Statistic for Final Velocities \n Radius " + str(RAD / 10) + "nm E
 plt.savefig(results + "vel_cart" + savetemp)
 
 
+xbins = np.linspace(-1.5, 1.5, 101)
 
-
-
-fig, ax = plt.subplots(1, 3, figsize = (20, 6))
-xbins = np.linspace(-1.5, 1.5, 50)
-
-ax.flatten()[0].hist2d(vx, vz, bins=(xbins, xbins))
+ax.flatten()[0].hist2d(fvx, fvz, bins=(xbins, xbins))
 ax.flatten()[0].set_xlabel("vx")
 ax.flatten()[0].set_ylabel("vz")
 
-ax.flatten()[1].hist2d(vy, vz, bins=(xbins, xbins))
+ax.flatten()[1].hist2d(fvy, fvz, bins=(xbins, xbins))
 ax.flatten()[1].set_xlabel("vy")
 ax.flatten()[1].set_ylabel("vz")
 
-ax.flatten()[2].hist2d(vx, vy, bins=(xbins, xbins))
+ax.flatten()[2].hist2d(fvx, fvy, bins=(xbins, xbins))
 ax.flatten()[2].set_xlabel("vx")
 ax.flatten()[2].set_ylabel("vy")
 
@@ -319,14 +371,15 @@ plt.savefig(results + "vel_proj" + savetemp)
 
 import abel
 fig, ax = plt.subplots(1, 2, figsize=(20, 10))
-xbins = np.linspace(-1.5, 1.5, 50)
-hist, xb, yb = np.histogram2d(vx, vz , bins=(xbins, xbins))
+xbins = np.linspace(-1.5, 1.5, 101)
+hist, xb, yb = np.histogram2d(fvx, fvz , bins=(xbins, xbins))
 ax.flatten()[0].imshow(hist.T, origin="lower", extent=[-1, 1, -1, 1], cmap="magma")
 ax.flatten()[0].set_xlabel("← Laser Propogation ←")
 ax.flatten()[0].set_ylabel("→ Polarisation →")
 
-image = abel.Transform(hist.T, method='rbasex', direction='inverse', origin="image_center")
-ax.flatten()[1].imshow(image.transform, origin="lower", cmap="magma")
+img, dist = invert(hist.T)
+
+ax.flatten()[1].imshow(img, origin="lower", cmap="magma")
 ax.flatten()[1].set_xlabel("← Laser Propogation ←")
 ax.flatten()[1].set_ylabel("→ Polarisation →")
 
@@ -335,14 +388,13 @@ plt.savefig(results + "vel_vmi" + savetemp)
 
 
 
-radial, speed = abel.tools.vmi.radial_intensity(kind='int2D', IM=image.transform)
+radial, speed = abel.tools.vmi.radial_intensity(kind='int2D', IM=img)
 fig, ax = plt.subplots(1, 2, figsize=(20, 6))
 ax.flatten()[0].plot(radial, speed)
 ax.flatten()[0].set_xlabel("Radius (px)")
 ax.flatten()[0].set_ylabel("Azimuthally Integrated Counts")
 
-_,_,_,I,th = abel.tools.vmi.radial_integration(image.transform, origin=None, radial_ranges=[(14,19)])
-
+_,_,_,I,th = abel.tools.vmi.radial_integration(img, origin=None, radial_ranges=[(28, 38)])
 def fun(x, A, β) :
     return A * (1 + (β / 2) * (3 * np.cos(x)**2 - 1))
     
@@ -361,8 +413,10 @@ fig.suptitle("PES from Abel Inverted Image and Angular distribution For Final Ve
 plt.savefig(results + "vel_abel_pes" + savetemp)
 
 binsize = 0.01 # eV
-energy = (1.0/2) * constants.m_e * v**2 / constants.e
-bins = np.arange(0, (ENE - 24.4), binsize)
+energy = (1.0/2) * constants.m_e * fv**2 / constants.e
+bins = np.arange(0, (ENE - 24.4) + 1, binsize)
+hist, es = np.histogram(energy, bins=bins)
+np.savetxt(results + "ebins" + savetempenergy, np.c_[es[:-1], hist, hist / np.amax(hist)])
 fig = plt.figure(figsize=(10, 6))
 plt.hist(energy, bins=bins)
 plt.xlabel("Electron Energy (eV)")
@@ -370,3 +424,10 @@ plt.ylabel("Counts")
 plt.title("Photo-Electron Spectra \n Radius " + str(RAD / 10) + "nm Energy " + str(ENE) +  "eV")
 plt.savefig(results + "vel_pes" + savetemp)
 
+# Save initial beta
+beta = popt[1]
+
+print(str(ENE) + "\t" + str(RAD / 10) + "\t" + str(total) +"\t"
+        + str(recomb) + "\t" + str(1.0 * recomb / total) + "\t"
+        + str(left) + "\t" + str(right) + "\t"
+        + str(alpha) + "\t" + str(ibeta) + "\t" + str(beta))

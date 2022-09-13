@@ -9,9 +9,9 @@
 #define M_P             1.672649e-27    /* Proton Mass [kg]                     */
 #define M_N             1.674954e-27    /* Neutron Mass [kg]                    */
 #define amu             1.660540e-27    /* atomic mass unit [kg]            */
-#define c               299792458       /* vacuum light speed               */  
-#define wavenum2freq    100*c           /* converts wavenumber to frequency     */
-#define PI              3.141592654  
+#define c               299792458       /* vacuum light speed               */
+#define wavenum2freq    100 * c         /* converts wavenumber to frequency     */
+#define PI              3.141592654
 #define h_quer          1.05457266E-34  /* planck constant */
 
 #define snapshotID  "snap"
@@ -19,3 +19,4 @@
 #define snapshotEXT "dat"
 
 #endif // FOO_H_
+

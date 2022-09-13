@@ -38,14 +38,14 @@ struct electron {
 };
 
 
-struct Etab_csec_type	{
+struct Etab_csec_type {
 	double csec[Etab_n];
-	double dsigma[Etab_n*ntab];
-	double ptheta[Etab_n*ntab];
+	double dsigma[Etab_n * ntab];
+	double ptheta[Etab_n * ntab];
 
-	int	proctype;	// 0 - elastic ;  1 - impact excitation
-	double Eth;	// threshold energy
-	char   procinfo[20];	// process info string
+	int proctype;           // 0 - elastic ;  1 - impact excitation
+	double Eth;             // threshold energy
+	char procinfo[20];      // process info string
 
 	double E_act;
 	double csec_act;
@@ -54,35 +54,39 @@ struct Etab_csec_type	{
 
 /* some important functions */
 
-double sqvec (double *);
-double norm (double *);
-double distance (double *, double *);
-double inv_vec (double *);
-double int_erf (double); // Simpson Integartion
+double sqvec(double *);
+double norm(double *);
+double distance(double *, double *);
+double inv_vec(double *);
+double int_erf(double);  // Simpson Integartion
 
 /* other functions */
-void make_csec_tables (void);
-void init_ptab (void);
-double sample_theta (double, struct Etab_csec_type *);
-void get_random_vector (double *, double);
-void get_scattered_vector (double *, double);
+void make_csec_tables(void);
+void init_ptab(void);
+double sample_theta(double, struct Etab_csec_type *);
+void get_random_vector(double *, double);
+void get_scattered_vector(double *, double);
 
-void init_random_position (double *, double, double, int);
+void init_random_position(double *, double, double, int);
 void init_ion(struct p_ion *, double *, int);
 
-void init_random_ion (struct p_ion *, double *, int);
-void init_random_electron (struct electron *, struct p_ion *, double, int);
+void init_random_ion(struct p_ion *, double *, int);
+void init_random_electron(struct electron *, struct p_ion *
+			  , double, int);
 
-void update_force (struct electron *, struct p_ion *);
-void init_electron (struct electron *, struct p_ion *, double *, double *, int);
+void update_force(struct electron *, struct p_ion *);
+void init_electron(struct electron *, struct p_ion *, double *
+		   , double *, int);
 // void init_ion (struct p_ion *, double *);
 
-void get_csec_eff (struct electron *, double *, int *, int);
-void propagate_electron (struct electron *, struct p_ion *, double *, int);
+void get_csec_eff(struct electron *, double *, int *, int);
+void propagate_electron(struct electron *, struct p_ion *
+			, double *, int);
 
-void scatter_electron(struct electron *, struct p_ion *, int *, int *, double, int);
-void do_elastic_scattering (struct electron *);
-void do_inelastic_scattering (struct electron *, int);
+void scatter_electron(struct electron *, struct p_ion *, int *
+		      , int *, double, int);
+void do_elastic_scattering(struct electron *);
+void do_inelastic_scattering(struct electron *, int);
 
 void final_step(struct electron *, struct p_ion *, int);
 
