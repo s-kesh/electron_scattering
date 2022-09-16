@@ -1,8 +1,8 @@
 BDIR = ./bin
 SDIR = ./src
 IDIR = ./src
-CC=gcc
-CFLAGS=-I$(IDIR) -Wall -O3
+CC=mpiCC
+CFLAGS=-I$(IDIR) -Wall -lm -O3
  
 ODIR = ./src/obj
 LDIR =./lib

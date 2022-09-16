@@ -3,6 +3,7 @@
 #include "config.h"
 #include "escatter.h"
 
+#include <mpi.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -14,30 +15,34 @@ int main(int argc, char *argv[])
 	int tot_enum = (int)1e6;
 	double energy = 0.0;
 	double Rdrop = 0.0;
-	int status = 0;
-	int recomb = 0;
 
-	double *ini_pos = malloc(sizeof(double) * 3 * tot_enum);
-	double *csec_eff = malloc(sizeof(double) * tot_enum);
-	int *scatt_proc = malloc(sizeof(int) * tot_enum);
+	double csec_eff = 0.0;
+	int scatt_proc = 0.0;
 
-	struct p_ion *ions = malloc(sizeof(struct p_ion) * tot_enum);
-	struct electron *p = malloc(sizeof(struct electron) * tot_enum);
+	double *ini_pos = (double *)malloc(sizeof(double) * 3 * tot_enum);
+
+	struct p_ion *ions = (struct p_ion *)malloc(sizeof(struct p_ion) * tot_enum);
+	struct electron *p = (struct electron *)malloc(sizeof(struct electron) * tot_enum);
 
 	int ph_index = 0.0;
 	double photon_energy = 0.0;
 	double Etry = 0.0, photo_cross = 0.0;
 
 	FILE *ph_crossfile;
+
+	/* Files for Output */
 	FILE  *resfilevel, *resfileivel, *resfileipos, *resfilepos;
 
 	char pwd[3] = "./";
 	char phfilename[80];
+
+	/* Filename Holder for output */
 	char innamevel[80];
 	char innameivel[80];
 	char innameipos[80];
 	char innamepos[80];
 
+	// Reading Parameters from Command Line
 	sscanf(argv[1], "%lf", &Rdrop);
 	sscanf(argv[2], "%d", &tot_enum);
 	sscanf(argv[3], "%lf", &photon_energy);
@@ -54,15 +59,12 @@ int main(int argc, char *argv[])
 	energy = photon_energy - 24.6;
 
 	fclose(ph_crossfile);
-	seed = time(NULL);
-	init_genrand64(seed);
 
+
+	// Initializa Tables
 	make_csec_tables();
 	init_ptab();
 
-	init_random_position(ini_pos, Rdrop, 1 / (n_He * photo_cross), tot_enum);
-	init_ion(ions, ini_pos, tot_enum);
-	init_random_electron(p, ions, energy, tot_enum);
 
 	sprintf(innameivel, "%s/results/ivel_%02.2f_%05d.dat"
 		, pwd, photon_energy, (int)Rdrop);
@@ -71,31 +73,6 @@ int main(int argc, char *argv[])
 		, pwd, photon_energy, (int)Rdrop);
 	resfileipos = fopen(innameipos, "wt");
 
-	for (int i = 0; i < tot_enum; ++i) {
-		fprintf(resfileivel, "%f %f %f %f %f\n"
-			, p[i].vel[0], p[i].vel[1], p[i].vel[2], p[i].vabs, p[i].esp);
-		fprintf(resfileipos, "%f %f %f %f\n"
-			, p[i].pos[0], p[i].pos[1], p[i].pos[2], p[i].rabs);
-	}
-
-	fclose(resfileivel);
-	fclose(resfileipos);
-
-	while (1) {
-		get_csec_eff(p, csec_eff, scatt_proc, tot_enum);
-		propagate_electron(p, ions, csec_eff, tot_enum);
-		scatter_electron(p, ions, scatt_proc, &status, Rdrop, tot_enum);
-		if (status != 0)
-			break;
-	}
-
-	final_step(p, ions, tot_enum);
-
-	recomb = 0;
-	for (int i = 0; i < tot_enum; ++i) {
-		if (p[i].rabs < Rdrop)
-			recomb += 1;
-	}
 
 	sprintf(innamevel, "%s/results/vel_%02.2f_%05d.dat"
 		, pwd, photon_energy, (int)Rdrop);
@@ -104,24 +81,120 @@ int main(int argc, char *argv[])
 		, pwd, photon_energy, (int)Rdrop);
 	resfilepos = fopen(innamepos, "wt");
 
-	for (int i = 0; i < tot_enum; ++i) {
-//		printf("%d %e %e %e %d %d\n",
-//				(int)(p[i].rabs < Rdrop), p[i].rabs, p[i].ek
-//               , p[i].esp, p[i].Nscatt_el, p[i].Nscatt_inel);
-		fprintf(resfilevel, "%f %f %f %f %f\n"
-			, p[i].vel[0], p[i].vel[1], p[i].vel[2], p[i].vabs, p[i].esp);
-		fprintf(resfilepos, "%f %f %f %f\n"
-			, p[i].pos[0], p[i].pos[1], p[i].pos[2], p[i].rabs);
+	/* Paralization using openMPI */
+	int np; // Number of Processes
+	int pid; // Process Id
+	MPI_Status status;
+
+	MPI_Init(&argc, &argv);
+	MPI_Comm_size(MPI_COMM_WORLD, &np);
+	MPI_Comm_rank(MPI_COMM_WORLD, &pid);
+
+	if (pid != 0) {
+		// Initialize Random Number Generator
+		seed = time(NULL);
+		init_genrand64(seed - pid);
+		int per_proc = floor(tot_enum / np);
+
+		struct electron *sp = (struct electron *)malloc (sizeof(struct electron) * per_proc);
+		struct p_ion *sion = (struct p_ion *)malloc (sizeof(struct p_ion) * per_proc);
+
+		// MPI RECIEVE electron position and momentums
+		MPI_Recv(sp, sizeof(struct electron) * per_proc, MPI_BYTE, 0, 0, MPI_COMM_WORLD, &status);
+		MPI_Recv(sion, sizeof(struct p_ion) * per_proc, MPI_BYTE, 0, 1, MPI_COMM_WORLD, &status);
+
+		// Meat of Simulation
+		for (int i = 0; i < per_proc; ++ i) {
+			while (1) {
+				get_csec_eff(sp + i, &csec_eff, &scatt_proc);
+				propagate_electron(sp + i, sion + i, csec_eff);
+				scatter_electron(sp + i, sion + i, scatt_proc, Rdrop);
+				if (sp[i].status == 1) break;
+			}
+			final_step(sp + i, sion + i);
+		}
+		// MPI SEND electron position and momentums
+		MPI_Send(sp, sizeof(struct electron) * per_proc, MPI_BYTE, 0, 0, MPI_COMM_WORLD);
+
+		free(sp);
+		free(sion);
+
+	}
+	else {
+
+		// Initialize Random Number Generator
+		seed = time(NULL);
+		init_genrand64(seed - pid);
+
+		int per_proc = floor(tot_enum / np);
+		int mas_proc = tot_enum - ((np - 1) * per_proc);
+
+		// Generate ions and electrons
+		for (int i = 0; i < tot_enum; ++ i) {
+			init_random_position(ini_pos + 3 * i, Rdrop, 1 / (n_He * photo_cross));
+			init_ion(ions + i , ini_pos + 3 * i);
+			init_random_electron(p + i, ions + i, energy);
+		}
+
+		// Save in a file
+		for (int i = 0; i < tot_enum; ++i) {
+			fprintf(resfileivel, "%f %f %f %f %f\n"
+				, p[i].vel[0], p[i].vel[1], p[i].vel[2], p[i].vabs, p[i].esp);
+			fprintf(resfileipos, "%f %f %f %f\n"
+				, p[i].pos[0], p[i].pos[1], p[i].pos[2], p[i].rabs);
+		}
+
+
+		// MPI SEND electron and ions to other processor
+		for (int other = 1; other < np; ++other) {
+			MPI_Send(p + other * per_proc, sizeof(struct electron) * per_proc, MPI_BYTE, other, 0, MPI_COMM_WORLD);
+			MPI_Send(ions + other * per_proc, sizeof(struct p_ion) * per_proc, MPI_BYTE, other, 1, MPI_COMM_WORLD);
+		}
+
+		// Run its part of simulation
+		// Meat of Simulation
+		for (int i = 0; i < mas_proc; ++ i) {
+			while (1) {
+				get_csec_eff(p + i, &csec_eff, &scatt_proc);
+				propagate_electron(p + i, ions + i, csec_eff);
+				scatter_electron(p + i, ions + i, scatt_proc, Rdrop);
+				if (p[i].status == 1) break;
+			}
+			final_step(p + i, ions + i);
+		}
+
+		for (int i = 0; i < mas_proc; ++i) {
+			fprintf(resfilevel, "%f %f %f %f %f\n"
+				, p[i].vel[0], p[i].vel[1], p[i].vel[2], p[i].vabs, p[i].esp);
+			fprintf(resfilepos, "%f %f %f %f\n"
+				, p[i].pos[0], p[i].pos[1], p[i].pos[2], p[i].rabs);
+		}
+
+		struct electron *mp = (struct electron *)malloc (sizeof(struct electron) * per_proc);
+
+		// MPI RECIEVE electron position and momentums
+		for (int other = 1; other < np; ++other) {
+			MPI_Recv(mp, sizeof(struct electron) * per_proc, MPI_BYTE, other, 0, MPI_COMM_WORLD, &status);
+			for (int i = 0; i < per_proc; ++i) {
+				fprintf(resfilevel, "%f %f %f %f %f\n"
+					, mp[i].vel[0], mp[i].vel[1], mp[i].vel[2], mp[i].vabs, mp[i].esp);
+				fprintf(resfilepos, "%f %f %f %f\n"
+					, mp[i].pos[0], mp[i].pos[1], mp[i].pos[2], mp[i].rabs);
+			}
+		}
+
+
+		free(mp);
 	}
 
-	printf("%f\t%d\t%f\n", Rdrop / 10, recomb, (1.0 * recomb) / tot_enum);
+	MPI_Finalize();
 
+	fclose(resfileivel);
+	fclose(resfileipos);
 	fclose(resfilevel);
 	fclose(resfilepos);
 
 	free(ini_pos);
-	free(csec_eff);
-	free(scatt_proc);
 	free(ions);
 	free(p);
 

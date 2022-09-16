@@ -67,27 +67,26 @@ double sample_theta(double, struct Etab_csec_type *);
 void get_random_vector(double *, double);
 void get_scattered_vector(double *, double);
 
-void init_random_position(double *, double, double, int);
-void init_ion(struct p_ion *, double *, int);
+void init_random_position(double *, double, double);
+void init_ion(struct p_ion *, double *);
 
 void init_random_ion(struct p_ion *, double *, int);
-void init_random_electron(struct electron *, struct p_ion *
-			  , double, int);
+void init_random_electron(struct electron *, struct p_ion *, double);
 
 void update_force(struct electron *, struct p_ion *);
 void init_electron(struct electron *, struct p_ion *, double *
 		   , double *, int);
 // void init_ion (struct p_ion *, double *);
 
-void get_csec_eff(struct electron *, double *, int *, int);
+void get_csec_eff(struct electron *, double *, int *);
 void propagate_electron(struct electron *, struct p_ion *
-			, double *, int);
+			, double);
 
-void scatter_electron(struct electron *, struct p_ion *, int *
-		      , int *, double, int);
+void scatter_electron(struct electron *, struct p_ion *, int
+		      , double);
 void do_elastic_scattering(struct electron *);
 void do_inelastic_scattering(struct electron *, int);
 
-void final_step(struct electron *, struct p_ion *, int);
+void final_step(struct electron *, struct p_ion *);
 
 #endif

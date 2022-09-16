@@ -4,7 +4,7 @@ dir="$1"
 hv=$(printf "%.2f" $2)
 
 touch $dir/out_$hv
-for i in $(ls results/ipos_25*.dat | awk -F [_.] '{print $4/1}'); do
+for i in $(ls results/ipos_$hv*.dat | awk -F [_.] '{print $4/1}'); do
 	echo "Doing for $dir $hv $i"
 	python tools/analysis.py $i $hv $dir >> $dir/out_$hv;
 done
