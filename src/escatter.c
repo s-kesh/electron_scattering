@@ -475,37 +475,36 @@ void get_scattered_vector(double *vec, double theta)
 
 void init_random_position(double *pos, double Rdrop, double x0, int N)
 {
-	double r, theta, phi, phx, phy, phz, u;
+	double r, theta, phi, phx, phy, phz, dx, xx;
 	double x, y, z;
 
-	r = Rdrop;
-	for (int i = 0; i < N; ++i) {
-		while (1) {
-			while (1) {
-				phi = 2.0 * PI * genrand64_real2();
-				theta = PI - acos(2.0 * genrand64_real1() - 1.0);
+	int i = 0;
 
-				phx = r * cos(phi) * sin(theta);
-				phy = r * sin(phi) * sin(theta);
-				phz = r * cos(theta);
-				if (phx > 0)
-					break;
-			}
+	while (i < N) {
+		// Generate (y, z) uniformly in a disc of radius Rdrop
+		// Then, x = sqrt(Rdrop² - y² - z²)
 
-			// After photon strike z and y are fixed
-			// and x follow exp(-x/x0) distribution
-			y = phy;
-			z = phz;
+		r = Rdrop * sqrt(genrand64_real1());
+		phi = 2 * 4 * atan(1.0) * genrand64_real1();
 
-			u = genrand64_real2();
-			x = phx + x0 * log(1 - u);
+		phy = r * cos(phi);
+		phz = r * sin(phi);
+		phx = sqrt(Rdrop * Rdrop - phy * phy - phz * phz);
 
-			if (x * x + y * y + z * z < r * r) {
-				*(pos + 3 * i + 0) = x;
-				*(pos + 3 * i + 1) = y;
-				*(pos + 3 * i + 2) = z;
-				break;
-			}
+		// After photon strike y, z are fixed
+		// and x follow exp(-x/x0) distribution
+
+		y = phy;
+		z = phz;
+		dx = 2 * phx;
+		xx = dx - x0 * log(1 + genrand64_real1() * (exp(dx / x0) - 1));
+		x = phx - xx;
+
+		if ( genrand64_real1() < (1 - exp(-1.0 * (dx / x0)))) {
+			*(pos + 3 * i + 0) = x;
+			*(pos + 3 * i + 1) = y;
+			*(pos + 3 * i + 2) = z;
+			++i;
 		}
 	}
 }

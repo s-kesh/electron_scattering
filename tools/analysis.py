@@ -7,6 +7,12 @@ from scipy import constants
 from scipy.optimize import curve_fit
 
 def invert(image) :
+    '''
+    Invert Algorithm
+    Replace with any invert algorithim you want
+    Input: VMI Image
+    Output : Inverted Image, Radial Distribution
+    '''
     savetemp2 = "_%.2f" %ENE + "_%05d" %RAD + ".dat"
     np.savetxt("input" + savetemp2, image)
     image_name = "input" + savetemp2
@@ -48,9 +54,11 @@ def invert(image) :
 
 RAD = int(sys.argv[1])
 ENE = float(sys.argv[2])
+results = str(sys.argv[3]) + "/"
 savetemp =  "_%.2f" %ENE + "_%05d" %RAD + ".png"
 savetempenergy =  "_%.2f" %ENE + "_%05d" %RAD + ".dat"
-results = "/var/home/keshav/Phd/new_implementation/results/"
+no_of_2d_hist_bins = 101
+no_of_hist_bins = 50
 
 idata = np.loadtxt(results + "ivel_" +  "%.2f" %ENE + "_%05d" %RAD +".dat").T
 data = np.loadtxt(results + "vel_" +  "%.2f" %ENE + "_%05d" %RAD +".dat").T
@@ -85,11 +93,12 @@ vz = vz / v
 phi = np.arctan2(vy, vx)
 theta = np.arccos(vz)
 
-ivx = ivx / iv
-ivy = ivy / iv
-ivz = ivz / iv
+ivx = ivx / np.max(iv)
+ivy = ivy / np.max(iv)
+ivz = ivz / np.max(iv)
+iv = iv / np.max(iv)
 iphi = np.arctan2(ivy, ivx)
-itheta = np.arccos(ivz)
+itheta = np.arccos(ivz / iv)
 
 x = x
 y = y
@@ -101,7 +110,7 @@ ptheta = np.arccos(z / r)
 # Statistic on Intial Position of electron
 
 fig, ax = plt.subplots(1, 2, figsize = (20, 6))
-ax.flatten()[0].hist(ptheta, bins=50)
+ax.flatten()[0].hist(ptheta, bins=no_of_hist_bins)
 ax.flatten()[0].set_xlabel("θ")
 ax.flatten()[0].set_ylabel("Counts")
 labels = ['$0$', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$']
@@ -109,7 +118,7 @@ ax.flatten()[0].set_xlim(0, np.pi)
 ax.flatten()[0].set_xticks(np.arange(0, np.pi+0.01, np.pi/4))
 ax.flatten()[0].set_xticklabels(labels)
 
-ax.flatten()[1].hist(pphi, bins=50)
+ax.flatten()[1].hist(pphi, bins=no_of_hist_bins)
 ax.flatten()[1].set_xlabel("φ")
 ax.flatten()[1].set_ylabel("Counts")
 labels = [r'$\pi$', r'$3\pi/4$', r'$pi/2$', r'$\pi/4$', '$0$', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$']
@@ -121,20 +130,17 @@ fig.suptitle("Angle Statistic for initial position \n Radius " + str(RAD / 10) +
 plt.savefig(results + "ipos_ang" + savetemp)
 
 
-
-
-
 fig, ax = plt.subplots(1, 4, figsize = (30, 6))
-ax.flatten()[0].hist(x/10, bins=50)
+ax.flatten()[0].hist(x/10, bins=no_of_hist_bins)
 ax.flatten()[0].set_xlabel("x (nm)")
 ax.flatten()[0].set_ylabel("Counts")
-ax.flatten()[1].hist(y/10, bins=50)
+ax.flatten()[1].hist(y/10, bins=no_of_hist_bins)
 ax.flatten()[1].set_xlabel("y (nm)")
 ax.flatten()[1].set_ylabel("Counts")
-ax.flatten()[2].hist(z/10, bins=50)
+ax.flatten()[2].hist(z/10, bins=no_of_hist_bins)
 ax.flatten()[2].set_xlabel("z (nm)")
 ax.flatten()[2].set_ylabel("Counts")
-ax.flatten()[3].hist(r/10, bins=50)
+ax.flatten()[3].hist(r/10, bins=no_of_hist_bins)
 ax.flatten()[3].set_xlabel("r (nm)")
 ax.flatten()[3].set_ylabel("Counts")
 
@@ -143,10 +149,9 @@ fig.suptitle("Statistic for initial position \n Radius " + str(RAD / 10) + "nm E
 plt.savefig(results + "ipos_cart" + savetemp)
 
 
-
 temp = int(RAD) + int(RAD) * 0.25
 fig, ax = plt.subplots(1, 3, figsize = (20, 6))
-xbins = np.linspace(-1 * temp, temp, 101)
+xbins = np.linspace(-1 * temp, temp, no_of_2d_hist_bins)
 
 ax.flatten()[0].hist2d(x, z, bins=(xbins, xbins))
 ax.flatten()[0].set_xlabel("x")
@@ -169,7 +174,7 @@ plt.savefig(results + "ipos_proj" + savetemp)
 # It should has β = 2
 
 fig, ax = plt.subplots(1, 2, figsize = (20, 6))
-ax.flatten()[0].hist(itheta, bins=50)
+ax.flatten()[0].hist(itheta, bins=no_of_hist_bins)
 ax.flatten()[0].set_xlabel("θ")
 ax.flatten()[0].set_ylabel("Counts")
 labels = ['$0$', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$']
@@ -177,11 +182,11 @@ ax.flatten()[0].set_xlim(0, np.pi)
 ax.flatten()[0].set_xticks(np.arange(0, np.pi+0.01, np.pi/4))
 ax.flatten()[0].set_xticklabels(labels)
 
-xx = np.linspace(0, np.pi, 50)
-yy = 1.5 * len(itheta)  * (np.pi / 50) * np.sin(xx) * np.cos(xx)**2
+xx = np.linspace(0, np.pi, no_of_hist_bins)
+yy = 1.5 * len(itheta)  * (np.pi / no_of_hist_bins) * np.sin(xx) * np.cos(xx)**2
 ax.flatten()[0].plot(xx, yy)
 
-ax.flatten()[1].hist(iphi, bins=50)
+ax.flatten()[1].hist(iphi, bins=no_of_hist_bins)
 ax.flatten()[1].set_xlabel("φ")
 ax.flatten()[1].set_ylabel("Counts")
 labels = [r'$\pi$', r'$3\pi/4$', r'$pi/2$', r'$\pi/4$', '$0$', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$']
@@ -198,17 +203,17 @@ plt.savefig(results + "ivel_ang" + savetemp)
 
 
 fig, ax = plt.subplots(1, 4, figsize = (30, 6))
-ax.flatten()[0].hist(ivx, bins=50)
+ax.flatten()[0].hist(ivx, bins=no_of_hist_bins)
 ax.flatten()[0].set_xlabel("ivx")
 ax.flatten()[0].set_ylabel("Counts")
-ax.flatten()[1].hist(ivy, bins=50)
+ax.flatten()[1].hist(ivy, bins=no_of_hist_bins)
 ax.flatten()[1].set_xlabel("ivy")
 ax.flatten()[1].set_ylabel("Counts")
-ax.flatten()[2].hist(ivz, bins=50)
+ax.flatten()[2].hist(ivz, bins=no_of_hist_bins)
 ax.flatten()[2].set_xlabel("ivz")
 ax.flatten()[2].set_ylabel("Counts")
 
-ax.flatten()[3].hist(iv, bins=50)
+ax.flatten()[3].hist(iv, bins=no_of_hist_bins)
 ax.flatten()[3].set_xlabel("iv")
 ax.flatten()[3].set_ylabel("Counts")
 
@@ -221,7 +226,7 @@ plt.savefig(results + "ivel_cart" + savetemp)
 
 
 fig, ax = plt.subplots(1, 3, figsize = (20, 6))
-xbins = np.linspace(-1.5, 1.5, 101)
+xbins = np.linspace(-1.5, 1.5, no_of_2d_hist_bins)
 
 ax.flatten()[0].hist2d(ivx, ivz, bins=(xbins, xbins))
 ax.flatten()[0].set_xlabel("ivx")
@@ -245,7 +250,7 @@ plt.savefig(results + "ivel_proj" + savetemp)
 
 import abel
 fig, ax = plt.subplots(1, 2, figsize=(20, 10))
-xbins = np.linspace(-1.5, 1.5, 101)
+xbins = np.linspace(-1.5, 1.5, no_of_2d_hist_bins)
 ihist, xb, yb = np.histogram2d(ivx, ivz , bins=(xbins, xbins))
 ax.flatten()[0].imshow(ihist.T, origin="lower", extent=[-1, 1, -1, 1], cmap="magma")
 ax.flatten()[0].set_xlabel("← Laser Propogation ←")
@@ -311,7 +316,7 @@ fphi = np.arctan2(fvy, fvx)
 ftheta = np.arccos(fvz)
 
 fig, ax = plt.subplots(1, 2, figsize = (20, 6))
-ax.flatten()[0].hist(ftheta, bins=50)
+ax.flatten()[0].hist(ftheta, bins=no_of_hist_bins)
 ax.flatten()[0].set_xlabel("θ")
 ax.flatten()[0].set_ylabel("Counts")
 labels = ['$0$', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$']
@@ -319,7 +324,7 @@ ax.flatten()[0].set_xlim(0, np.pi)
 ax.flatten()[0].set_xticks(np.arange(0, np.pi+0.01, np.pi/4))
 ax.flatten()[0].set_xticklabels(labels)
 
-ax.flatten()[1].hist(fphi, bins=50)
+ax.flatten()[1].hist(fphi, bins=no_of_hist_bins)
 ax.flatten()[1].set_xlabel("φ")
 ax.flatten()[1].set_ylabel("Counts")
 labels = [r'$\pi$', r'$3\pi/4$', r'$pi/2$', r'$\pi/4$', '$0$', r'$\pi/4$', r'$\pi/2$', r'$3\pi/4$', r'$\pi$']
@@ -332,16 +337,16 @@ plt.savefig(results + "vel_ang" + savetemp)
 
 
 fig, ax = plt.subplots(1, 4, figsize = (30, 6))
-ax.flatten()[0].hist(fvx, bins=50)
+ax.flatten()[0].hist(fvx, bins=no_of_hist_bins)
 ax.flatten()[0].set_xlabel("vx")
 ax.flatten()[0].set_ylabel("Counts")
-ax.flatten()[1].hist(fvy, bins=50)
+ax.flatten()[1].hist(fvy, bins=no_of_hist_bins)
 ax.flatten()[1].set_xlabel("vy")
 ax.flatten()[1].set_ylabel("Counts")
-ax.flatten()[2].hist(fvz, bins=50)
+ax.flatten()[2].hist(fvz, bins=no_of_hist_bins)
 ax.flatten()[2].set_xlabel("vz")
 ax.flatten()[2].set_ylabel("Counts")
-ax.flatten()[3].hist(fv, bins=50)
+ax.flatten()[3].hist(fv, bins=no_of_hist_bins)
 ax.flatten()[3].set_xlabel("v")
 ax.flatten()[3].set_ylabel("Counts")
 
@@ -349,7 +354,7 @@ fig.suptitle("Statistic for Final Velocities \n Radius " + str(RAD / 10) + "nm E
 plt.savefig(results + "vel_cart" + savetemp)
 
 
-xbins = np.linspace(-1.5, 1.5, 101)
+xbins = np.linspace(-1.5, 1.5, no_of_2d_hist_bins)
 
 ax.flatten()[0].hist2d(fvx, fvz, bins=(xbins, xbins))
 ax.flatten()[0].set_xlabel("vx")
@@ -371,7 +376,7 @@ plt.savefig(results + "vel_proj" + savetemp)
 
 import abel
 fig, ax = plt.subplots(1, 2, figsize=(20, 10))
-xbins = np.linspace(-1.5, 1.5, 101)
+xbins = np.linspace(-1.5, 1.5, no_of_2d_hist_bins)
 hist, xb, yb = np.histogram2d(fvx, fvz , bins=(xbins, xbins))
 ax.flatten()[0].imshow(hist.T, origin="lower", extent=[-1, 1, -1, 1], cmap="magma")
 ax.flatten()[0].set_xlabel("← Laser Propogation ←")
@@ -412,6 +417,10 @@ plt.legend()
 fig.suptitle("PES from Abel Inverted Image and Angular distribution For Final Velocities \n Radius " + str(RAD / 10) + "nm Energy " + str(ENE) +  "eV")
 plt.savefig(results + "vel_abel_pes" + savetemp)
 
+# Save initial beta
+beta = popt[1]
+
+
 binsize = 0.01 # eV
 energy = (1.0/2) * constants.m_e * fv**2 / constants.e
 bins = np.arange(0, (ENE - 24.4) + 1, binsize)
@@ -423,11 +432,7 @@ plt.xlabel("Electron Energy (eV)")
 plt.ylabel("Counts")
 plt.title("Photo-Electron Spectra \n Radius " + str(RAD / 10) + "nm Energy " + str(ENE) +  "eV")
 plt.savefig(results + "vel_pes" + savetemp)
-
-# Save initial beta
-beta = popt[1]
-
 print(str(ENE) + "\t" + str(RAD / 10) + "\t" + str(total) +"\t"
         + str(recomb) + "\t" + str(1.0 * recomb / total) + "\t"
         + str(left) + "\t" + str(right) + "\t"
-        + str(alpha) + "\t" + str(ibeta) + "\t" + str(beta))
+        + str(alpha) + "\t" + str(round(ibeta, 2)) + "\t" + str(round(beta, 2)))
