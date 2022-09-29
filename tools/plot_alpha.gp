@@ -32,9 +32,17 @@ set ylabel "β"
 plot sprintf("%s/out_%.2f", dir, hv) u 2:9  w lp pt 6 ps 0.5 t sprintf("%.2f eV", hv)
 unset out
 
-set out sprintf("%s/out_%.2f_beta.pdf", dir, hv)
+set out sprintf("%s/out_%.2f_fbeta.pdf", dir, hv)
 set key right box width 0.5 height 1 opaque
 set xlabel "Droplet Size (nm)"
 set ylabel "β"
 plot sprintf("%s/out_%.2f", dir, hv) u 2:10  w lp pt 6 ps 0.5 t sprintf("%.2f eV", hv)
+unset out
+
+
+set out sprintf("%s/out_%.2f_beta.pdf", dir, hv)
+set key right box width 0.5 height 1 opaque
+set xlabel "Droplet Size (nm)"
+set ylabel "β"
+plot sprintf("%s/out_%.2f", dir, hv) u 2:11  w lp pt 6 ps 0.5 t sprintf("%.2f eV", hv)
 unset out

@@ -1,7 +1,7 @@
 BDIR = ./bin
 SDIR = ./src
 IDIR = ./src
-CC=mpiCC
+CC=mpCC
 CFLAGS=-I$(IDIR) -Wall -lm -O3
  
 ODIR = ./src/obj
@@ -25,7 +25,7 @@ install: main
 	mv main $(BDIR)/main
 
 run: $(BDIR)/main
-	$(BDIR)/main ${r} ${n} ${hv}
+	mpirun -np 8 $(BDIR)/main ${r} ${n} ${hv}
  
 .PHONY: clean
  

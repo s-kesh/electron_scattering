@@ -5,11 +5,13 @@
 #include "config.h"
 
 struct p_ion {
+    int id; //id to remember
 	double pos[3];
 	double rabs;
 };
 
 struct electron {
+  int id; //id to remember
 	double t, dt;
 	int q;
 	double m;

@@ -1,15 +1,16 @@
 #include "rand_mt19937-64.h"
-#include "constant.h"
 #include "config.h"
 #include "escatter.h"
 
+// Include MPI
 #include <mpi.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include <time.h>
 
-int main(int argc, char *argv[])
+int main (int argc, char *argv[])
 {
 	unsigned long long seed;
 	int tot_enum = (int)1e6;
@@ -61,7 +62,7 @@ int main(int argc, char *argv[])
 	fclose(ph_crossfile);
 
 
-	// Initializa Tables
+	// Initialize Tables
 	make_csec_tables();
 	init_ptab();
 
@@ -81,7 +82,8 @@ int main(int argc, char *argv[])
 		, pwd, photon_energy, (int)Rdrop);
 	resfilepos = fopen(innamepos, "wt");
 
-	/* Paralization using openMPI */
+	/* Paralization using openMPI
+     */
 	int np; // Number of Processes
 	int pid; // Process Id
 	MPI_Status status;
@@ -94,12 +96,12 @@ int main(int argc, char *argv[])
 		// Initialize Random Number Generator
 		seed = time(NULL);
 		init_genrand64(seed - pid);
-		int per_proc = floor(tot_enum / np);
+		int per_proc = floor(1.0 * tot_enum / np);
 
 		struct electron *sp = (struct electron *)malloc (sizeof(struct electron) * per_proc);
 		struct p_ion *sion = (struct p_ion *)malloc (sizeof(struct p_ion) * per_proc);
 
-		// MPI RECIEVE electron position and momentums
+		// MPI RECEIVE electron position and momentums
 		MPI_Recv(sp, sizeof(struct electron) * per_proc, MPI_BYTE, 0, 0, MPI_COMM_WORLD, &status);
 		MPI_Recv(sion, sizeof(struct p_ion) * per_proc, MPI_BYTE, 0, 1, MPI_COMM_WORLD, &status);
 
@@ -121,12 +123,12 @@ int main(int argc, char *argv[])
 
 	}
 	else {
-
+        int pid = 0;
 		// Initialize Random Number Generator
 		seed = time(NULL);
 		init_genrand64(seed - pid);
 
-		int per_proc = floor(tot_enum / np);
+		int per_proc = floor(1.0 * tot_enum / np);
 		int mas_proc = tot_enum - ((np - 1) * per_proc);
 
 		// Generate ions and electrons
@@ -134,6 +136,8 @@ int main(int argc, char *argv[])
 			init_random_position(ini_pos + 3 * i, Rdrop, 1 / (n_He * photo_cross));
 			init_ion(ions + i , ini_pos + 3 * i);
 			init_random_electron(p + i, ions + i, energy);
+            ions[i].id = i;
+            p[i].id = i;
 		}
 
 		// Save in a file
@@ -163,7 +167,7 @@ int main(int argc, char *argv[])
 			final_step(p + i, ions + i);
 		}
 
-		for (int i = 0; i < mas_proc; ++i) {
+		for (int i = 0; i < mas_proc; ++i) 			{
 			fprintf(resfilevel, "%f %f %f %f %f\n"
 				, p[i].vel[0], p[i].vel[1], p[i].vel[2], p[i].vabs, p[i].esp);
 			fprintf(resfilepos, "%f %f %f %f\n"
@@ -172,14 +176,14 @@ int main(int argc, char *argv[])
 
 		struct electron *mp = (struct electron *)malloc (sizeof(struct electron) * per_proc);
 
-		// MPI RECIEVE electron position and momentums
+		// MPI RECEIVE electron position and momentums
 		for (int other = 1; other < np; ++other) {
 			MPI_Recv(mp, sizeof(struct electron) * per_proc, MPI_BYTE, other, 0, MPI_COMM_WORLD, &status);
 			for (int i = 0; i < per_proc; ++i) {
-				fprintf(resfilevel, "%f %f %f %f %f\n"
-					, mp[i].vel[0], mp[i].vel[1], mp[i].vel[2], mp[i].vabs, mp[i].esp);
-				fprintf(resfilepos, "%f %f %f %f\n"
-					, mp[i].pos[0], mp[i].pos[1], mp[i].pos[2], mp[i].rabs);
+				fprintf(resfilevel, "%d %f %f %f %f %f\n"
+					, mp[i].id, mp[i].vel[0], mp[i].vel[1], mp[i].vel[2], mp[i].vabs, mp[i].esp);
+				fprintf(resfilepos, "%d %f %f %f %f\n"
+					, mp[i].id, mp[i].pos[0], mp[i].pos[1], mp[i].pos[2], mp[i].rabs);
 			}
 		}
 
