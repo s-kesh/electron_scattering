@@ -1,12 +1,12 @@
 BDIR = ./bin
 SDIR = ./src
 IDIR = ./src
-CC=mpCC
-CFLAGS=-I$(IDIR) -Wall -lm -O3
+CC=mpiCC
+CFLAGS=-I$(IDIR) -Wall -lm -g -O3
  
 ODIR = ./src/obj
 LDIR =./lib
-LIBS = -lm
+LIBS = -lm -lhdf5
  
 _DEPS = rand_mt19937-64.h constant.h config.h escatter.h
 DEPS = $(patsubst %,$(IDIR)/%,$(_DEPS))

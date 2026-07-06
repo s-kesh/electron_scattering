@@ -1,7 +1,6 @@
 #ifndef ESCATTER_H_
 #define ESCATTER_H_
 
-#include "constant.h"
 #include "config.h"
 
 struct p_ion {
@@ -29,6 +28,8 @@ struct electron {
 	double esp;
 
 	int scatt_flag;
+
+    int last_scat_proc;
 	int Nscatt_el;
 	int Nscatt_inel;
 	int Nscatt_ioniz;
@@ -82,7 +83,7 @@ void init_electron(struct electron *, struct p_ion *, double *
 
 void get_csec_eff(struct electron *, double *, int *);
 void propagate_electron(struct electron *, struct p_ion *
-			, double);
+			, double, double);
 
 void scatter_electron(struct electron *, struct p_ion *, int
 		      , double);

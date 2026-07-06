@@ -11,7 +11,7 @@ struct Etab_csec_type Etab_list[10];
 int Etab_list_n = 0;
 
 // energy step in the tables, which go from 0 to Emax in Etab_n steps
-double Etab_step = (double)Etab_Emax / (Etab_n - 1);
+double Etab_step = (double)Etab_Emax / (Etab_n);
 
 // erf potential & force lookup tables
 double ptab_V[ptab_n];
@@ -54,7 +54,7 @@ void    make_csec_tables()
 	pEtab->Eth = 0;
 	sprintf(pEtab->procinfo, "elastic");
 	/* load cross sections */
-	sprintf(inname, "%s/datafiles/scatt_mat.dat", directory);
+	sprintf(inname, "%s/datafiles/newscatt.mat", directory);
 	indat = fopen(inname, "rt");
 	if (indat == NULL) {
 		printf("scattering matrix file <%s> not foud !!!!", inname);
@@ -566,6 +566,8 @@ void init_random_electron(struct electron *p, struct p_ion *ion, double energy)
 	p->vel[1] = p->vabs * sin(phi) * sin(theta);
 	p->vel[2] = p->vabs * cos(theta);
 
+    p->last_scat_proc = -1;
+
 	p->Nscatt_el = 0;
 	p->Nscatt_inel = 0;
 	p->Nscatt_ioniz = 0;
@@ -644,7 +646,7 @@ void get_csec_eff(struct electron *p, double *csec_eff, int *scatt_proc)
 
 
 void propagate_electron(struct electron *p, struct p_ion *ion
-			, double csec_iso)
+			, double csec_iso, double he_den)
 {
 	double r_rel, dr_est;
 	double Lmfp, prob, dcoll;
@@ -671,7 +673,8 @@ void propagate_electron(struct electron *p, struct p_ion *ion
 	// find scattering distance & probability
 
 	dr_est = p->vabs / 1.0E5 * p->dt;
-	Lmfp = 1 / (n_He * csec_iso);
+//  	Lmfp = 1 / (n_He * csec_iso);
+	Lmfp = 1 / (he_den * csec_iso);
 
 	// Monte Carlo sampling of collision distance:
 	// P (x) = 1-exp (-x/L);   probability of being scattered
@@ -755,6 +758,7 @@ void final_step(struct electron *p, struct p_ion *ion)
 void scatter_electron(struct electron *p, struct p_ion *ion
 		      , int scatt_proc, double Rdrop)
 {
+    p->last_scat_proc = scatt_proc;
 	if (p->scatt_flag == 1) {
 		if (scatt_proc == 0)
 			do_elastic_scattering(p);
@@ -762,7 +766,11 @@ void scatter_electron(struct electron *p, struct p_ion *ion
 			do_inelastic_scattering(p, scatt_proc);
 	}
 
-	if (p->esp < E_cut_off || p->rabs > Rdrop) {
+    double d = pow(ion->pos[0] - p->pos[0], 2)
+        + pow(ion->pos[1] - p->pos[1], 2)
+        + pow(ion->pos[2] - p->pos[2], 2);
+
+	if ((p->esp < E_cut_off && d < 1.0) || p->rabs > Rdrop) {
 		p->status = 1;
 	}
 }
@@ -803,6 +811,7 @@ void do_elastic_scattering(struct electron *p)
 	p->scatt_flag = 0;
 	p->Nscatt_el++;
 }
+
 void do_inelastic_scattering(struct electron *p, int scatt_proc)
 {
 	double vscale;
@@ -811,8 +820,8 @@ void do_inelastic_scattering(struct electron *p, int scatt_proc)
 	vscale = sqrt(1.0 - Etab_list[scatt_proc].Eth / p->ek);
 
 	// model energy sharing for impact ioni : this is scatt_proc 1
-	if (scatt_proc == 1)
-		vscale *= 1.0 + 0 * sqrt(0.5 + 0.5 * genrand64_real2());
+// 	if (scatt_proc == 1)
+// 		vscale *= 1.0 + 0 * sqrt(0.5 + 0.5 * genrand64_real2());
 
 	// energy_share_mode
 
